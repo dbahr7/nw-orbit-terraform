@@ -1,0 +1,14 @@
+# Checkov configuration
+#
+# Reference: https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html
+#
+# Reserve `skip-check` configuration at the project level to those that we want to
+# explicitly opt out globally.
+#
+# To skip a check without globally opting out, skip it inline on the specific resources
+# it applies to — search the repo for `checkov:skip=` for examples. This prevents future
+# violations of the same type from silently inheriting a suppression that shouldn't apply.
+
+# Restrict scanning to Terraform sources.
+framework:
+  - terraform

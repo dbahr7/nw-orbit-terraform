@@ -1,0 +1,55 @@
+#!/usr/bin/env python
+"""
+Run this script in a Terraform root module to generate lock file hashes for all platforms.
+
+This is needed until https://github.com/hashicorp/terraform/issues/27810 is addressed.
+
+Under the hood, `terraform providers lock` is invoked with the appropriate arguments.
+
+See also: Section named _Fix "Terraform validate" pre-commit hook failure in CI_ in
+terraform/README.md.
+"""
+import argparse
+import subprocess
+from pathlib import Path
+
+
+def run_lock_command() -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [
+            "terraform",
+            "providers",
+            "lock",
+            "-platform=windows_amd64",
+            "-platform=darwin_amd64",
+            "-platform=darwin_arm64",
+            "-platform=linux_amd64",
+            "-platform=linux_arm64",
+        ]
+    )
+
+
+def main() -> None:
+    if not list(Path(".").glob("*.tf")):
+        print("No *.tf found in this directory. Please run this script in a Terraform root module.")
+        exit(1)
+
+    result = run_lock_command()
+    if result.returncode == 0:
+        return
+
+    lock_file = Path(".terraform.lock.hcl")
+    if not lock_file.exists():
+        # no clue what to do, exit with the same exit code
+        exit(result.returncode)
+
+    print("Looks like the lock command failed. Retrying after deleting .terraform.lock.hcl.")
+    lock_file.unlink()
+    result = run_lock_command()
+    exit(result.returncode)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(__doc__)
+    parser.parse_args()
+    main()
