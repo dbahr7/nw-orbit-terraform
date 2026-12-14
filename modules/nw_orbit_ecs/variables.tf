@@ -151,8 +151,7 @@ variable "server_name" {
 
 variable "ami" {
   type        = string
-  description = "AMI ID for microservices EC2 instance"
-  default     = "ami-0440a5f5e96917e8f"
+  description = "AMI ID for the microservices EC2 instance. AMI IDs are region-specific, so each root module passes its own."
 }
 
 variable "microservices_instance_type" {

@@ -66,6 +66,16 @@ resource "aws_vpc_security_group_ingress_rule" "myorbit_from_alb" {
   referenced_security_group_id = data.aws_security_group.alb.id
 }
 
+resource "aws_vpc_security_group_egress_rule" "alb_to_myorbit_80" {
+  security_group_id = data.aws_security_group.alb.id
+  description       = "myorbit host port access"
+
+  referenced_security_group_id = aws_security_group.myorbit.id
+  from_port                    = 80
+  ip_protocol                  = "tcp"
+  to_port                      = 80
+}
+
 resource "aws_vpc_security_group_egress_rule" "myorbit_all_egress" {
   security_group_id = aws_security_group.myorbit.id
   description       = "Egress to anywhere (SSM, external services, etc.)"
@@ -225,8 +235,15 @@ resource "aws_instance" "myorbit" {
 }
 
 # ---------- ALB target group + attachment + listener rule ---------------------
-resource "aws_lb_target_group" "myorbit" {
-  name        = "${var.application}-myorbit-tg"
+
+locals {
+  target_groups_with_certificate = { for k, v in var.target_groups : k => v if v.attach_certificate != null }
+}
+
+resource "aws_lb_target_group" "main" {
+  for_each = var.target_groups
+
+  name        = "${var.application}-${each.key}-tg"
   vpc_id      = data.aws_vpc.main.id
   port        = 80
   protocol    = "HTTP"
@@ -243,24 +260,28 @@ resource "aws_lb_target_group" "myorbit" {
   }
 }
 
-resource "aws_lb_target_group_attachment" "myorbit" {
-  target_group_arn = aws_lb_target_group.myorbit.arn
+resource "aws_lb_target_group_attachment" "main" {
+  for_each = var.target_groups
+
+  target_group_arn = aws_lb_target_group.main[each.key].arn
   target_id        = aws_instance.myorbit.id
   port             = 80
 }
 
-resource "aws_lb_listener_rule" "myorbit" {
+resource "aws_lb_listener_rule" "main" {
+  for_each = var.target_groups
+
   listener_arn = data.aws_lb_listener.web_443.arn
-  priority     = var.listener_rule_priority
+  priority     = each.value.priority
 
   action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.myorbit.arn
+    target_group_arn = aws_lb_target_group.main[each.key].arn
   }
 
   condition {
     host_header {
-      values = [var.hostname]
+      values = concat([each.value.hostname], each.value.additional_listener_hostnames)
     }
   }
 }
@@ -269,20 +290,25 @@ resource "aws_lb_listener_rule" "myorbit" {
 # DNS validation records must be added MANUALLY to the corresponding Cloudflare zone
 # after apply. No aws_acm_certificate_validation resource — that would block apply on
 # a manual step.
-resource "aws_acm_certificate" "myorbit" {
-  domain_name       = var.hostname
-  validation_method = "DNS"
+resource "aws_acm_certificate" "main" {
+  for_each = local.target_groups_with_certificate
+
+  domain_name               = each.value.attach_certificate.domain_name
+  subject_alternative_names = each.value.attach_certificate.alternative_names
+  validation_method         = "DNS"
 
   lifecycle {
     create_before_destroy = true
   }
 
   tags = {
-    Name = var.hostname
+    Name = each.value.attach_certificate.domain_name
   }
 }
 
-resource "aws_lb_listener_certificate" "myorbit" {
+resource "aws_lb_listener_certificate" "main" {
+  for_each = local.target_groups_with_certificate
+
   listener_arn    = data.aws_lb_listener.web_443.arn
-  certificate_arn = aws_acm_certificate.myorbit.arn
+  certificate_arn = aws_acm_certificate.main[each.key].arn
 }

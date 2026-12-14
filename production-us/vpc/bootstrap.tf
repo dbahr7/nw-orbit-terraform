@@ -1,5 +1,5 @@
 module "tfstate_backend" {
   source      = "../../modules/tfstate_backend"
-  environment = "production-us"
+  environment = local.environment
   name        = "vpc"
 }

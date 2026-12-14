@@ -4,6 +4,12 @@ variable "force_destroy" {
   default     = false
 }
 
+variable "terraform_version" {
+  type        = string
+  description = "Minimum Terraform version written to the generated backend.tf as required_version (rendered as \">= <value>\"). 1.10.0 covers moved blocks and S3 use_lockfile."
+  default     = "1.10.0"
+}
+
 variable "namespace" {
   type        = string
   description = "namespace to pass to the terraform_state_backend module"

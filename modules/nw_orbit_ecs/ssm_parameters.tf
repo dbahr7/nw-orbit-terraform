@@ -13,7 +13,7 @@ resource "aws_ssm_parameter" "APPSETTINGS_Server_Name" {
 resource "aws_ssm_parameter" "APPSETTINGS_Development_Error_Email_Address" {
   name  = "${var.parameter_store_prefix}APPSETTINGS_Development_Error_Email_Address"
   type  = "String"
-  value = "support@orbitplatform.example.com"
+  value = "platform-team-orbit-errors@example.com"
 }
 
 resource "aws_ssm_parameter" "APPSETTINGS_Server_Email_Address" {

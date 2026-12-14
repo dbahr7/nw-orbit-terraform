@@ -11,11 +11,3 @@ module "vpc" {
     s3_expire_after_days      = 400
   }
 }
-
-import {
-  to = module.vpc.aws_route.private_data_nat
-  identity = {
-    route_table_id         = "rtb-0295f063b745a3e22"
-    destination_cidr_block = "0.0.0.0/0"
-  }
-}

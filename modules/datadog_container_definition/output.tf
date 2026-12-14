@@ -1,4 +1,5 @@
 output "container_definition" {
+  description = "Datadog agent sidecar container definition (map) to include in an ECS task definition's container_definitions."
   value = merge({
     name      = "datadog-agent"
     image     = "public.ecr.aws/datadog/agent:latest"

@@ -70,7 +70,6 @@ variable "public_key" {
 variable "ami" {
   type        = string
   description = "Manually look up the correct AMI to use and pass it into this module. Work on replacing the EC2 instance has already started so this module shouldn't live long enough to add logic for dynamic lookup"
-  default     = "ami-0440a5f5e96917e8f"
 }
 
 variable "instance_type" {

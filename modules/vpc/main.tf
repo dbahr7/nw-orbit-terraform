@@ -11,6 +11,13 @@ resource "aws_vpc" "main" {
   }
 }
 
+# Take over the VPC's default security group and strip all of its rules, so
+# anything accidentally launched without an explicit security group gets no
+# network access.
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.main.id
+}
+
 resource "aws_internet_gateway" "gateway" {
   vpc_id = aws_vpc.main.id
 

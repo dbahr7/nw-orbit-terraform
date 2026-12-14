@@ -26,6 +26,12 @@ ForEach-Object {
 }
   EOF
 
+  # IMDSv2 only (session tokens required) — closes checkov CKV_AWS_79
+  metadata_options {
+    http_tokens   = "required"
+    http_endpoint = "enabled"
+  }
+
   root_block_device {
     encrypted   = true
     volume_type = "gp3"

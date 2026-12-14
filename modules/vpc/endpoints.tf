@@ -3,21 +3,19 @@ resource "aws_security_group" "endpoint" {
   vpc_id      = aws_vpc.main.id
   description = "${var.application}-${var.environment} ${var.purpose} VPC endpoint security group"
 
+  # Interface endpoints only serve HTTPS, and only to clients inside this VPC.
   ingress {
-    from_port        = 0
-    to_port          = 0
-    protocol         = "-1"
-    cidr_blocks      = ["0.0.0.0/0"]
-    ipv6_cidr_blocks = ["::/0"]
+    description = "HTTPS from inside the VPC to the interface endpoints"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
   }
 
-  egress {
-    from_port        = 0
-    to_port          = 0
-    protocol         = "-1"
-    cidr_blocks      = ["0.0.0.0/0"]
-    ipv6_cidr_blocks = ["::/0"]
-  }
+  # Endpoints never start connections; security groups are stateful, so replies
+  # still flow. An explicit empty list removes AWS's default allow-all egress
+  # rule (omitting the block would leave it in place).
+  egress = []
 }
 
 locals {

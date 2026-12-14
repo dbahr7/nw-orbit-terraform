@@ -13,6 +13,11 @@ output "myorbit_cert_validation_records" {
   description = "DNS validation records to add to the myorbit.example.com Cloudflare zone."
 }
 
+output "myorbit_cname_target" {
+  value       = module.myorbit.cname_target
+  description = "The CNAME target in Cloudflare for myorbit.example.com, www.myorbit.example.com, api.orbitos.example.com and their canary.* test names. Records MUST be proxied (orange cloud); the ALB SG only allows Cloudflare ranges."
+}
+
 output "apex_orbitos_cert_validation_records" {
   value = {
     for opt in aws_acm_certificate.apex_orbitos.domain_validation_options :

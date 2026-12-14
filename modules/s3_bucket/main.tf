@@ -2,6 +2,7 @@ data "aws_region" "current" {}
 
 
 locals {
+  # AWS-owned Elastic Load Balancing log-delivery account IDs per region (not our accounts).
   region_account_id_mapping = {
     us-west-2 = 797873946194
     eu-west-1 = 156460612806

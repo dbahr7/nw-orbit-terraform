@@ -28,9 +28,17 @@ variable "docvault_bucket_name" {
   description = "DocVault S3 bucket the instance role is granted access to"
 }
 
-variable "hostname" {
-  type        = string
-  description = "Public hostname served by this instance (e.g. canary.myorbit.example.com). Used for the ACM cert domain name and the ALB listener-rule host_header condition. DNS validation records must be added manually to the corresponding zone after apply."
+variable "target_groups" {
+  type = map(object({
+    hostname                      = string
+    additional_listener_hostnames = optional(list(string), [])
+    attach_certificate = optional(object({
+      domain_name       = string
+      alternative_names = optional(list(string), [])
+    }))
+    priority = number
+  }))
+  description = "Target groups to attach to the HTTPS listener of the 'web' ALB, which must be provisioned elsewhere"
 }
 
 variable "ami" {
@@ -42,12 +50,6 @@ variable "instance_type" {
   type        = string
   default     = "t3.xlarge"
   description = "EC2 instance type"
-}
-
-variable "listener_rule_priority" {
-  type        = number
-  default     = 100
-  description = "ALB listener rule priority. Must be unique across all rules on the web ALB's 443 listener in this environment."
 }
 
 variable "public_key" {

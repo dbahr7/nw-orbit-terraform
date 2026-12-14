@@ -54,24 +54,10 @@ module "database" {
   iops               = 12000
   storage_throughput = 500
 
-  # Multi-AZ was deliberately turned OFF by hand to speed up the restore and
-  # rename cycles the team keeps running against this instance. This is NOT
-  # drift -- do not "fix" it. Revisit before go-live: production is expected to
-  # be Multi-AZ, and single-AZ understates write latency because it skips
-  # synchronous replication.
-  multi_az = false
-
   # 5s (not the usual 60s) for the stress test window. Enhanced Monitoring is
   # OS-level, so this is what surfaces disk queue depth and per-device IO
   # saturation -- detail Performance Insights and DBM cannot show.
   monitoring_interval = 5
-
-  # Without this, the instance_class change would sit in PendingModifiedValues
-  # until the Sat:08:00 maintenance window, while the ECS and EC2 changes land
-  # immediately -- i.e. 16 tasks hammering a db.t3.xlarge. Applying now instead.
-  # NOTE: the class change restarts the instance, and because Multi-AZ is off
-  # that is a real outage, not a failover. Expect several minutes down.
-  apply_immediately = true
 
   bucket_name = local.bucket_name
   tde_enabled = true
@@ -103,14 +89,6 @@ module "nw_orbit_ecs" {
   valkey_sg_id         = module.valkey.sg_id
 
   allowed_origins = "https://app.orbitplatform.example.com,https://orbitplatform.example.com,https://www.orbitplatform.example.com,https://canary.orbitplatform.example.com,https://orbitos.example.com,https://www.orbitos.example.com"
-
-
-  # TEMPORARY (target removal ~2026-09-19): point socket.io traffic at
-  # the temporary testingcanary.orbitplatform.example.com hostname. See also the temp
-  # listener rule in testingcanary_route.tf that routes that hostname to the
-  # session target group. Remove this line and delete testingcanary_route.tf
-  # together after cutover.
-  socket_io_address = "https://testingcanary.orbitplatform.example.com"
 
   # Real production sizing -- these replace the earlier small placeholders and
   # are expected to be at or near the final values, pending stress test results.
@@ -146,9 +124,51 @@ module "myorbit" {
   parameter_store_prefix = local.parameter_store_prefix
   bucket_name            = local.bucket_name
   docvault_bucket_name   = local.docvault_bucket_name
-  hostname               = "canary.myorbit.example.com"
-  ami                    = "ami-05eea18612b5be529"
+
+  ami = "ami-05eea18612b5be529" # Windows Server AMI for myorbit, us-west-2 (AMI IDs are region-specific)
+
+  target_groups = {
+    myorbit = {
+      hostname = "myorbit.example.com"
+      attach_certificate = {
+        domain_name       = "myorbit.example.com"
+        alternative_names = ["*.myorbit.example.com"]
+      }
+      additional_listener_hostnames = ["www.myorbit.example.com", "canary.myorbit.example.com"]
+      priority                      = 100
+    }
+    api = {
+      hostname                      = "api.orbitos.example.com"
+      additional_listener_hostnames = ["canary.api.orbitos.example.com"]
+      priority                      = 110
+    }
+  }
 
   # Reuses the nw_orbit_ecs public key above — one 1Password entry per env unlocks both instances.
   public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCtlw7uHkJBaRRwx45R66R05wmSb8+D69rHTtXfcBPG63MNzIMo6yeK+QowUpeD7k0VsFGssmRBNhxXC7m2zcylft/cWHg+MmZ608iETauAK1eBZ9yrFsB9LTMT+j+0yyrCTYbDN/pYR88YQ5AVTSBwq3XZ4IxLi3C20mUi+ZxnYrVmKfKbqruAks1wtXq9pWDCnzg2JYslhNXitb21dE0ahQeDjQuWwHsRVvIF4f8H0Cd5aUKo9ecaqXlUFx+qBwhMnNek77sXzURqC1OA5MY1tfoaDcw1VhivKlpZgIYJFX+xO1ogLsIVGTVojzTE5+IkIsf4ijDjWgTdKwbANJM3BrvjFGHVWowRBrd2t3bNJKyeqjtGFLDchj7uNg/9upYRV4lisrcmROEf7VYErhMa+a+bOK5YN+9yW6VKPJviPaymxX2jW/wr4/uAOqCY8WNah8lMrTG6dz0nB/cDOfbu0gkJi9hRhWqEislGXJh3yBjYoaORY9JaEDzdfaxctZx3KHtqba6zxPiwe4bm5lr6xTnVm2FmeJ9tmJ11eSVbPCGAib2T/ofspt81Zxfa17etl8GIzdflEjTLovRiKOlPjaZmvgeVMjSz+B2HJwUt8Zog+NRObxX1LiIB0TMBMQ0l4bQBYSjA7HNsEQ97/QaVgnrf/UT8l5T+44jZQn9gpw==" # nw-orbit-production-us — private key in 1Password
+}
+
+moved {
+  from = module.myorbit.aws_acm_certificate.myorbit
+  to   = aws_acm_certificate.myorbit_canary
+}
+
+moved {
+  from = module.myorbit.aws_lb_listener_certificate.myorbit
+  to   = aws_lb_listener_certificate.myorbit_canary
+}
+
+moved {
+  from = module.myorbit.aws_lb_listener_rule.myorbit
+  to   = module.myorbit.aws_lb_listener_rule.main["myorbit"]
+}
+
+moved {
+  from = module.myorbit.aws_lb_target_group.myorbit
+  to   = module.myorbit.aws_lb_target_group.main["myorbit"]
+}
+
+moved {
+  from = module.myorbit.aws_lb_target_group_attachment.myorbit
+  to   = module.myorbit.aws_lb_target_group_attachment.main["myorbit"]
 }

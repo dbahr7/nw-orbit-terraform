@@ -9,6 +9,8 @@ resource "aws_s3_bucket" "flow_logs" {
   # checkov:skip=CKV_AWS_18: "Ensure the S3 bucket has access logging enabled" This is an internal log-sink bucket. Access logging on a log bucket creates infinite recursion (a log of a log).
   # checkov:skip=CKV_AWS_144: "Ensure that S3 bucket has cross-region replication enabled" We're fine with the level of durability guaranteed by a non-replicated S3 bucket and Glacier.
   # checkov:skip=CKV_AWS_145: "Ensure that S3 buckets are encrypted with KMS by default" Logs will be encrypted with AWS-managed key. Customer-managed CMK migration is a planned follow-up.
+  # checkov:skip=CKV_AWS_21: "Ensure all data stored in the S3 bucket have versioning enabled" Append-only log sink: Flow Logs only writes new objects and never overwrites, so versioning would add cost without protecting anything.
+  # checkov:skip=CKV2_AWS_62: "Ensure S3 buckets should have event notifications enabled" Nothing consumes object events from this bucket; logs are queried on demand with Athena.
 
   count  = var.flow_logs_enabled ? 1 : 0
   bucket = "${var.application}-${var.environment}-flow-logs"
@@ -57,6 +59,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "flow_logs" {
 
     # An empty `filter` attribute matches all objects
     filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
 
     transition {
       days          = var.flow_logs_retention.s3_glacier_ir_after_days

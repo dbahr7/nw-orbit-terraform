@@ -79,6 +79,10 @@ module "nw_orbit_ecs" {
 
   microservices_ec2_enabled = true
 
+  # Microservices AMI, eu-west-1 (AMI IDs are region-specific). Formerly the module default;
+  # kept identical so the running instance is not replaced.
+  ami = "ami-0440a5f5e96917e8f"
+
   site_name   = "EU Orbit Platform"
   server_name = "EU.Prod.OrbitPlatform"
 
@@ -86,6 +90,7 @@ module "nw_orbit_ecs" {
   datadog_log_forwarder_lambda = "datadog-forwarder-Forwarder-EXAMPLE0001"
   database_monitoring_enabled  = true
 
+  # Public half of the nw-orbit-production-uk EC2 key pair; the private key is kept outside Terraform.
   public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDXNKmA2abb/+ek2xyhj7wxy2FHHCuaAorldlXihWpukS0GNGsNhcWoOyqUbwpIAtBPolhw5o56w5L/0RwvqVdJzYqgLhjaS0yY75/4iU7Ui5amgDc2rrecbwp2cx8myFnE4w6B+P6O7asHo1ekqN4HtRxHHxhVR1N8qQ44KNW/HiFZy4NXC2RdQc7hjI70IElKwXnwo2LWRAG/q8cIrzR1xYZ6J5MoRGpybPqG0wvPtu9ZS4dGj0vCRaMvC1crH+3AOt6Ra9/8iqA38AEijSi9lTQGAaQxe35BmsB4DGQydIXzKaRcSOILEQ9goAp5BXkWUA+TkkvzV1HswM1tgvR5fOTrq/CJ8wfkufh5fV598qCZ2ZFq7MB1g9U+VQEjSh0i+j28AfF8Z2zvvZDiLwJcLUpRwAi4/qqkwFYirdH3Axmy5mDgzjgg5QFPsgQHJ5jD4CaoTfPVEPBUqubrTh6rgrp9I0Ns3UOBPurYv7/oHGYBUXMoB08RcqurgqvmvQM="
 }
 
